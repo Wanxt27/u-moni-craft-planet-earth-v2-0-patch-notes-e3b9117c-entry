@@ -4,7 +4,7 @@
 // planet still carries. The Moon really does drift away from Earth by
 // about 3.8 cm a year; the patch fixes the drift and notes the attitude.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
@@ -25,5 +25,12 @@ if (LINE.trim().length === 0 || /\n/.test(LINE)) {
 const outDir = process.env.OUTPUT_DIR ?? "/output";
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), LINE + "\n", "utf8");
+const entryPath = join(outDir, "entry.txt");
+writeFileSync(entryPath, LINE + "\n", "utf8");
+
+// Read back what landed and refuse a silent mismatch: the judge only
+// ever sees this file, so the program must not claim success it did not get.
+if (readFileSync(entryPath, "utf8") !== LINE + "\n") {
+  throw new Error("entry.txt on disk does not match the patch note");
+}
 console.log(`wrote entry.txt (${LINE.length} chars)`);
